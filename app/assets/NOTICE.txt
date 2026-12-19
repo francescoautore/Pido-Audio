@@ -1,0 +1,6 @@
+AudioOrdine includes the YAMNet audio event classification model from Google
+and the TensorFlow Lite runtime. They are distributed under the Apache
+License, Version 2.0, included as apache-2.0.txt.
+
+YAMNet project: https://github.com/tensorflow/models/tree/master/research/audioset/yamnet
+TensorFlow Lite project: https://github.com/tensorflow/tensorflow/tree/v2.16.1/tensorflow/lite

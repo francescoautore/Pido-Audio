@@ -2,6 +2,10 @@
 
 AudioOrdine è un’app Android per ascoltare e organizzare musica e registrazioni vocali. Analizza gli audio sul dispositivo con YAMNet e assegna una categoria modificabile. L’app conserva le copie importate in uno spazio privato e permette di rinominarle, raccoglierle in cartelle e aggiungerle alle playlist.
 
+## Scarica per Android
+
+[AudioOrdine.apk](./AudioOrdine.apk?raw=true)
+
 ## Compilazione
 
 Servono Java, Python 3, `curl`, `unzip`, Android SDK Platform 35 e Android SDK Build Tools 35.0.0. Dalla radice del progetto, scarica le dipendenze in `deps/`:
