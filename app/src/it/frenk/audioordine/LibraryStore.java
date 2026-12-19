@@ -6,6 +6,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,6 +16,8 @@ final class LibraryStore extends SQLiteOpenHelper {
     static final int MUSIC = 1;
     static final int VOICE = 2;
     private static final String TRACK_COLUMNS = "t.id,t.name,t.ext,t.category,t.uncertain,t.folder,t.duration";
+    private static final String DELETED_SUFFIX = ".audio.deleted";
+    private static final Object DELETE_LOCK = new Object();
     private final File audioDirectory;
 
     LibraryStore(Context context) {
@@ -49,6 +53,37 @@ final class LibraryStore extends SQLiteOpenHelper {
 
     File file(String id) {
         return new File(audioDirectory, id + ".audio");
+    }
+
+    void deleteTrack(String id) throws IOException {
+        synchronized (DELETE_LOCK) {
+            File audio = file(id);
+            File staged = new File(audioDirectory, id + DELETED_SUFFIX);
+            // Stage the file so it can be restored if the database change fails.
+            if (audio.exists()) Files.move(audio.toPath(), staged.toPath());
+            try {
+                getWritableDatabase().delete("tracks", "id=?", new String[]{id});
+            } finally {
+                recoverDeletion(staged, id);
+            }
+        }
+    }
+
+    void recoverDeletions() {
+        synchronized (DELETE_LOCK) {
+            File[] stagedFiles = audioDirectory.listFiles((dir, name) -> name.endsWith(DELETED_SUFFIX));
+            if (stagedFiles == null) return;
+            for (File staged : stagedFiles) {
+                String name = staged.getName();
+                recoverDeletion(staged, name.substring(0, name.length() - DELETED_SUFFIX.length()));
+            }
+        }
+    }
+
+    private void recoverDeletion(File staged, String id) {
+        if (!staged.exists()) return;
+        if (track(id) == null) staged.delete();
+        else staged.renameTo(file(id));
     }
 
     boolean hasSource(String uri, String revision) {

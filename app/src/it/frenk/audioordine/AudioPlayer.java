@@ -42,6 +42,19 @@ final class AudioPlayer {
         return queue.isEmpty() ? null : queue.get(index);
     }
 
+    void remove(String id) {
+        int position = queue.indexOf(id);
+        if (position < 0) return;
+        queue.remove(position);
+        if (position == index) {
+            close();
+            index = Math.max(0, Math.min(index, queue.size() - 1));
+        } else if (position < index) {
+            index--;
+        }
+        listener.changed();
+    }
+
     void play(List<LibraryStore.Track> tracks, LibraryStore.Track selected) {
         queue.clear();
         for (LibraryStore.Track track : tracks) queue.add(track.id);

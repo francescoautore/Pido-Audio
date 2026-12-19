@@ -91,6 +91,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         alive = true;
         library = new LibraryStore(getApplicationContext());
+        library.recoverDeletions();
         player = new AudioPlayer(this, library, new AudioPlayer.Listener() {
             @Override public void changed() { renderPlayer(); }
             @Override public void failed() { toast("Impossibile riprodurre questo audio"); }
@@ -384,7 +385,34 @@ public final class MainActivity extends Activity {
                         return true;
                     });
         }
+        menu.getMenu().add("Elimina audio").setOnMenuItemClickListener(item -> {
+            confirmDeleteTrack(track);
+            return true;
+        });
         menu.show();
+    }
+
+    private void confirmDeleteTrack(Track track) {
+        new AlertDialog.Builder(this).setTitle("Eliminare “" + track.name + "”?")
+                .setMessage("La copia importata verrà cancellata da AudioOrdine, comprese le cartelle e le playlist. "
+                        + "Il file originale sul telefono verrà conservato.")
+                .setNegativeButton("Annulla", null)
+                .setPositiveButton("Elimina", (dialog, button) -> worker.execute(() -> {
+                    try {
+                        library.deleteTrack(track.id);
+                    } catch (IOException | RuntimeException error) {
+                        ui.post(() -> {
+                            if (alive) toast("Impossibile eliminare questo audio");
+                        });
+                        return;
+                    }
+                    ui.post(() -> {
+                        if (!alive) return;
+                        player.remove(track.id);
+                        refresh();
+                        toast("Audio eliminato");
+                    });
+                })).show();
     }
 
     private void chooseGroup(boolean playlist, Track track) {
@@ -713,7 +741,10 @@ public final class MainActivity extends Activity {
             return;
         }
         Track track = library.track(id);
-        if (track == null) return;
+        if (track == null) {
+            playerPanel.setVisibility(View.GONE);
+            return;
+        }
         playerPanel.setVisibility(View.VISIBLE);
         playerTitle.setText(track.name);
         queueCounter.setText(player.queuePosition());
